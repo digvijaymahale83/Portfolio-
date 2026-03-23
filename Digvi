@@ -1,0 +1,73 @@
+import React, { Suspense, useState } from "react"; import { Canvas } from "@react-three/fiber"; import { OrbitControls, Float, Stars } from "@react-three/drei"; import { motion } from "framer-motion";
+
+function AnimatedSphere() { return ( <Float speed={2} rotationIntensity={1} floatIntensity={2}> <mesh> <sphereGeometry args={[1.5, 64, 64]} /> <meshStandardMaterial color="#00ffff" wireframe /> </mesh> </Float> ); }
+
+function Section({ title, children, id }) { return ( <motion.div id={id} initial={{ opacity: 0, y: 50 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="max-w-4xl mx-auto py-16 px-6" > <h2 className="text-3xl font-bold mb-4">{title}</h2> <div className="text-lg text-gray-300">{children}</div> </motion.div> ); }
+
+function Chatbot() { const [messages, setMessages] = useState([ { text: "Hi! Ask me anything about Digvijay 👨‍💻", bot: true }, ]); const [input, setInput] = useState(""); const [loading, setLoading] = useState(false);
+
+const handleSend = async () => { if (!input) return;
+
+const userMsg = { text: input, bot: false };
+setMessages((prev) => [...prev, userMsg]);
+setLoading(true);
+
+try {
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      messages: [
+        { role: "system", content: "You are a portfolio assistant for Digvijay Mahale, a cybersecurity student." },
+        { role: "user", content: input },
+      ],
+    }),
+  });
+
+  const data = await res.json();
+  const reply = data.choices?.[0]?.message?.content || "Error getting response";
+
+  setMessages((prev) => [...prev, { text: reply, bot: true }]);
+} catch (err) {
+  setMessages((prev) => [...prev, { text: "Error connecting to AI", bot: true }]);
+}
+
+setLoading(false);
+setInput("");
+
+};
+
+return ( <div className="fixed bottom-5 right-5 w-80 bg-black border border-cyan-400 rounded-xl p-3"> <div className="h-48 overflow-y-auto text-sm mb-2"> {messages.map((m, i) => ( <div key={i} className={m.bot ? "text-cyan-400" : "text-white"}> {m.text} </div> ))} {loading && <div className="text-gray-400">Thinking...</div>} </div> <div className="flex"> <input value={input} onChange={(e) => setInput(e.target.value)} className="flex-1 bg-black border border-gray-600 px-2 text-sm" /> <button onClick={handleSend} className="ml-2 text-cyan-400"> Send </button> </div> </div> ); }
+
+function Terminal() { return ( <div className="bg-black border border-green-500 text-green-400 p-4 font-mono text-sm max-w-3xl mx-auto mt-10"> <p>> Initializing portfolio...</p> <p>> Loading AI modules...</p> <p>> Access Granted ✔</p> <p>> Welcome to Digvijay's Cyber World</p> </div> ); }
+
+export default function Portfolio() { return ( <div className="w-full min-h-screen bg-black text-white overflow-x-hidden"> <div className="h-screen relative"> <Canvas camera={{ position: [0, 0, 5] }}> <ambientLight intensity={0.5} /> <directionalLight position={[2, 2, 2]} /> <Suspense fallback={null}> <Stars /> <AnimatedSphere /> </Suspense> <OrbitControls enableZoom={false} /> </Canvas>
+
+<div className="absolute top-0 left-0 w-full h-full flex flex-col items-center justify-center text-center">
+      <h1 className="text-5xl font-bold mb-4">Digvijay Mahale</h1>
+      <p className="text-xl mb-6">Cybersecurity Enthusiast | Ethical Hacker</p>
+    </div>
+  </div>
+
+  <Terminal />
+
+  <Section title="About Me">
+    Passionate cybersecurity student focused on ethical hacking and protecting systems.
+  </Section>
+
+  <Section title="Projects">
+    PhishGuard, Student Management System
+  </Section>
+
+  <Chatbot />
+
+  <div className="text-center py-6 text-gray-500">
+    © 2026 Digvijay Mahale
+  </div>
+</div>
+
+); }
